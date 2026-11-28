@@ -1,5 +1,5 @@
 --!strict
--- place-promote: copy, patch and publish Roblox places from CI. See docs/spec.md.
+-- place-stage: copy, patch and publish Roblox places from CI. See docs/spec.md.
 
 local fs = require("@std/fs")
 local io = require("@std/io")
@@ -16,14 +16,14 @@ local version = require("./version")
 
 local USAGE = [[
 Usage:
-  place-promote snapshot <universe>/<place>[@version] --out <file.rbxl>
-  place-promote upload <file.rbxl> --to <universe>/<place> --type saved|published [--expect-latest <n>]
-  place-promote exec <universe>/<place>[@version] --script <patch.luau>
+  place-stage snapshot <universe>/<place>[@version] --out <file.rbxl>
+  place-stage upload <file.rbxl> --to <universe>/<place> --type saved|published [--expect-latest <n>]
+  place-stage exec <universe>/<place>[@version] --script <patch.luau>
                 [--input name=path]... [--arg name=value]... [--timeout <seconds>]
                 [--save]   (--save needs @<n>, and n must be the latest version)
-  place-promote rollback <universe>/<place>@<older version> --expect-latest <latest>
-  place-promote promote <promote.toml>
-  place-promote --version
+  place-stage rollback <universe>/<place>@<older version> --expect-latest <latest>
+  place-stage promote <promote.toml>
+  place-stage --version
 
 Every command also takes:
   --format text|json   human output (default) or the JSON report on stdout
@@ -43,10 +43,10 @@ local function exit(code: number): never
 end
 
 if argv[1] == "--version" or argv[1] == "-V" then
-	print(`place-promote {version}`)
+	print(`place-stage {version}`)
 	exit(0)
 elseif argv[1] == nil or argv[1] == "--help" or argv[1] == "-h" or argv[1] == "help" then
-	print(`place-promote {version}\n\n{USAGE}`)
+	print(`place-stage {version}\n\n{USAGE}`)
 	exit(if argv[1] == nil then 2 else 0)
 end
 

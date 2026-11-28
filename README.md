@@ -1,14 +1,14 @@
-# place-promote
+# place-stage
 
 Copy, patch and publish Roblox places from CI, with a report of every version it touched.
 
 ```sh
-place-promote promote promote.toml --report build/promote.json
+place-stage promote promote.toml --report build/promote.json
 ```
 
 Promoting a place (Dev to Stable, Stable to Prod) with Open Cloud means downloading one
 place and uploading it to another, maybe running a patch script on the copy in a Luau
-Execution task, and keeping track of which version is which. place-promote does that as
+Execution task, and keeping track of which version is which. place-stage does that as
 one command, refuses instead of overwriting anyone's work, and only publishes a patch that
 says it succeeded.
 
@@ -19,10 +19,10 @@ and run `foreman install`:
 
 ```toml
 [tools]
-place-promote = { github = "Gravemind1142/place-promote", version = "=0.1.0" }
+place-stage = { github = "Gravemind1142/place-stage", version = "=0.1.0" }
 ```
 
-Each [GitHub release](https://github.com/Gravemind1142/place-promote/releases) also has a
+Each [GitHub release](https://github.com/Gravemind1142/place-stage/releases) also has a
 zip per platform (Linux x86_64 and aarch64, macOS aarch64, Windows x86_64) with the
 executable in it.
 
@@ -65,10 +65,10 @@ end
 ```
 
 ```sh
-place-promote promote promote.toml --report build/promote.json
+place-stage promote promote.toml --report build/promote.json
 ```
 
-place-promote uploads the copy to Stable as a Saved version, runs the patch on it, and
+place-stage uploads the copy to Stable as a Saved version, runs the patch on it, and
 saves the result, which publishes it, only if the script returned `ok = true`. If the
 patch fails, nothing is published. Without `[patch]`, use `[publish]` to copy and publish
 as is.

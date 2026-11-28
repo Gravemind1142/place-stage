@@ -1,4 +1,4 @@
--- Spike 11: time a template-like patch in one task, through a place-promote-style prelude.
+-- Spike 11: time a template-like patch in one task, through a place-stage-style prelude.
 -- Inputs, built under build/patchtime with generated Rojo projects (5,000 ModuleScripts; a
 -- level of 100k anchored Parts using CFrame) and rbxm-publish: stable-v1.rbxl (target place),
 -- build-v2/managed.rbxm + build.json (rbxm-publish build of the same containers, 5,000

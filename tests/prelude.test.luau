@@ -70,7 +70,7 @@ test.case("never saves when the script fails, errors or misbehaves", function(ch
 
 	r = run("return function() error('boom') end", { save = true })
 	check.eq(r.result.ok, false)
-	check.eq(r.result.rolledBack, false) -- an error means place-promote can't know what changed
+	check.eq(r.result.rolledBack, false) -- an error means place-stage can't know what changed
 	check.eq(string.find(r.result.summary, "boom", 1, true) ~= nil, true)
 	check.eq(r.saves, 0)
 
@@ -147,7 +147,7 @@ end)
 
 test.case("pack matches what the prelude unpacks", function(check)
 	local packed = prelude.pack({ z = "", a = "123" })
-	check.eq(string.sub(packed, 1, 4), "PPI1")
+	check.eq(string.sub(packed, 1, 4), "PSI1")
 	check.eq(#packed, 4 + 4 + (4 + 1 + 4 + 3) + (4 + 1 + 4 + 0))
 end)
 

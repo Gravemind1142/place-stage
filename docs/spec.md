@@ -1,6 +1,6 @@
-# place-promote: copy, patch and publish Roblox places from CI
+# place-stage: copy, patch and publish Roblox places from CI
 
-How place-promote works today. The Open Cloud behaviour it relies on, and how we found it
+How place-stage works today. The Open Cloud behaviour it relies on, and how we found it
 out, is in [open-cloud.md](open-cloud.md); sections here link to the findings they depend
 on.
 
@@ -15,7 +15,7 @@ APIs, each with polling, version bookkeeping and sharp edges:
 - a file upload is Saved or Published, but a save from inside a task **always publishes**,
   so which steps make a version live needs care.
 
-Every team doing this writes the same fragile shell script. place-promote is that script
+Every team doing this writes the same fragile shell script. place-stage is that script
 as one tool, with a report that records every version it touched.
 
 ## 2. Scope
@@ -33,7 +33,7 @@ as one tool, with a report that records every version it touched.
 
 **Out of scope**
 - **What a patch does.** The patch script belongs to the project: it decides what runs, in
-  what order, what counts as success, and how it's built into one file. place-promote runs
+  what order, what counts as success, and how it's built into one file. place-stage runs
   it behind one contract (§4.3), and treats its inputs as opaque bytes and its `record` as
   opaque data.
 - **Building anything.** Inputs and the script are files that already exist.
@@ -50,10 +50,10 @@ as one tool, with a report that records every version it touched.
 - **Saved and Published:** an upload chooses; a task's save is always Published
   ([saves](open-cloud.md#saving-from-a-task)). A Published upload de-duplicated into the
   latest version publishes that version in place.
-- **Targets belong to place-promote.** A target place lives in a universe with Team Create
+- **Targets belong to place-stage.** A target place lives in a universe with Team Create
   off (Team Create is per experience, so it can't share a universe with a place people
   edit), and nobody edits it in Studio. So there's no live session whose unsaved work could
-  be overwritten, and place-promote doesn't check for one. The version guards (§4) turn
+  be overwritten, and place-stage doesn't check for one. The version guards (§4) turn
   anyone breaking this rule into a refused run instead of lost work.
 
 ## 4. Commands
@@ -73,7 +73,7 @@ file with `--report <file>`. Progress goes to stderr.
 ### 4.1 `snapshot`
 
 ```sh
-place-promote snapshot 111/222@latest --out build/source.rbxl
+place-stage snapshot 111/222@latest --out build/source.rbxl
 ```
 
 Downloads a version (`GET /asset-delivery-api/v1/assetId/{place}[/version/{n}]`, then the
@@ -85,7 +85,7 @@ universe, place, concrete version, SHA-256 and size. `latest` resolves through t
 ### 4.2 `upload`
 
 ```sh
-place-promote upload build/source.rbxl --to 444/333 --type saved --expect-latest 56
+place-stage upload build/source.rbxl --to 444/333 --type saved --expect-latest 56
 ```
 
 `POST /universes/v1/{universe}/places/{place}/versions?versionType=Saved|Published`.
@@ -103,7 +103,7 @@ Reports the version number the API returns.
 ### 4.3 `exec`
 
 ```sh
-place-promote exec 444/333@57 --script build/patch.luau \
+place-stage exec 444/333@57 --script build/patch.luau \
     --input build=build/managed.rbxm --arg mode=strict --save --timeout 240
 ```
 
@@ -123,7 +123,7 @@ Runs one patch script on a version in one Luau Execution task.
 
 **The task environment.** What a patch script can rely on, beyond a normal server script
 ([tasks](open-cloud.md#tasks)):
-- **One source, at most 1 MiB** including place-promote's prelude; checked before creating
+- **One source, at most 1 MiB** including place-stage's prelude; checked before creating
   the task. `loadstring` works only if the place has `ServerScriptService.LoadStringEnabled`
   on (off by default).
 - **One binary input** carries every `--input`, at most 100 MiB, valid for 15 minutes.
@@ -157,17 +157,17 @@ return function(ctx: {
 end
 ```
 
-**The prelude.** place-promote builds the task's source from the script:
+**The prelude.** place-stage builds the task's source from the script:
 1. `--!native` first, which makes the whole source native, the script included (a
    directive inside the script is ignored).
 2. The script, wrapped as `local main = (function() <script> end)()`, first, so it can't
    see the prelude's locals. (A bare `(function() … end)()` after a statement ending in a
    call would parse as calling its result.)
-3. Unpacking the inputs: they're packed into the one binary input as `"PPI1"`, a u32 count,
+3. Unpacking the inputs: they're packed into the one binary input as `"PSI1"`, a u32 count,
    then per input (sorted by name) u32 name length, name, u32 data length, data, all
    little-endian.
 4. Calling `main(ctx)` in `pcall`. A script that errors, or returns anything but a table
-   with a boolean `ok`, fails with `rolledBack = false`, since place-promote can't know what
+   with a boolean `ok`, fails with `rolledBack = false`, since place-stage can't know what
    it changed. A `record` that can't be JSON-encoded, or is over 1 MB, fails too, so the
    task can't fail on its return value after it has published.
 5. **The save, last, and only after `ok = true` with `--save`.** A save lands at once and
@@ -175,7 +175,7 @@ end
    saving leaves no version. So nothing that can fail runs after the save, and the script
    never saves itself.
 
-**After the task.** The new version: `SavePlaceAsync` returns nothing, so place-promote
+**After the task.** The new version: `SavePlaceAsync` returns nothing, so place-stage
 polls the version header until it's above the version read before the task (the header
 lags a save by seconds). That's sound because targets are tool-owned and the latest-version
 check rules out another writer. The step reports the script's `ok`, `summary`, `record`
@@ -186,7 +186,7 @@ new version. Task failures map to exit codes: `DEADLINE_EXCEEDED` 124; `SCRIPT_E
 ### 4.4 `rollback`
 
 ```sh
-place-promote rollback 444/333@118 --expect-latest 120
+place-stage rollback 444/333@118 --expect-latest 120
 ```
 
 Re-publishes an **older** version's content, byte for byte: downloads it and uploads it as
@@ -206,7 +206,7 @@ Publishing new content isn't `rollback`'s job: that's `promote` or
 ### 4.5 `promote`
 
 ```sh
-place-promote promote promote.toml --report build/promote.json
+place-stage promote promote.toml --report build/promote.json
 ```
 
 ```toml
@@ -247,7 +247,7 @@ on top of it. A patch can't be staged unpublished, so its checks belong in the s
 
 ```json
 {
-  "tool": "place-promote 0.1.0",
+  "tool": "place-stage 0.1.0",
   "command": "promote",
   "startedAt": "2026-11-28T10:00:00Z", "finishedAt": "2026-11-28T10:00:09Z",
   "from": { "place": "111/222@4120", "version": 4120, "sha256": "…", "size": 404042 },
@@ -303,7 +303,7 @@ Two of these are sharper than they look ([keys](open-cloud.md#keys-and-scopes)):
 ## 8. Security
 
 - **The key is the boundary.** Whoever holds a key with `luau-execution-sessions:write` or
-  `universe-places:write` on a place can publish it, with or without place-promote. Keep
+  `universe-places:write` on a place can publish it, with or without place-stage. Keep
   each CI job's key to the scopes and experiences it needs (§7), in a protected
   environment for anything that reaches players.
 - **The patch script runs with that power.** It executes in the target place and its
@@ -311,5 +311,5 @@ Two of these are sharper than they look ([keys](open-cloud.md#keys-and-scopes)):
   reviewed code.
 - **Reports contain no secrets:** never the key, only versions, hashes, the script's
   `record` and the task's logs. A script that logs secrets puts them in the report.
-- place-promote sends the key only to `apis.roblox.com`, never to the CDN or storage URLs
+- place-stage sends the key only to `apis.roblox.com`, never to the CDN or storage URLs
   it downloads from and uploads to.

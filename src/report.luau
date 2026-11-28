@@ -23,7 +23,7 @@ local function now(): string
 end
 
 function report.new(command: string): Report
-	return { tool = `place-promote {version}`, command = command, startedAt = now(), steps = {}, ok = false }
+	return { tool = `place-stage {version}`, command = command, startedAt = now(), steps = {}, ok = false }
 end
 
 -- A command's outcome: one step, or promote's { steps, from, to }.

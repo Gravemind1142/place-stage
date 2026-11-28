@@ -43,7 +43,7 @@ lib.show("\n== p. upload fixture as Published", { status = s1, body = b1, latest
 
 -- q. Assets API publish route (PATCH /assets/v1/assets/{id}); expected to need universe:publish
 do
-	local boundary = "----placepromote" .. tostring(math.random(1e9))
+	local boundary = "----placestage" .. tostring(math.random(1e9))
 	local req = lib.json.serialize({ assetId = tonumber(P.place), assetType = "Place", published = true })
 	local body = table.concat({
 		`--{boundary}`, 'Content-Disposition: form-data; name="request"', "", req,

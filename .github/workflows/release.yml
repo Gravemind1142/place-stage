@@ -1,8 +1,8 @@
 name: Release
 
-# Pushing a tag like v0.1.0 builds place-promote for each platform with `lute compile` and
+# Pushing a tag like v0.1.0 builds place-stage for each platform with `lute compile` and
 # publishes a GitHub release that Foreman can install from:
-#   place-promote = { github = "Gravemind1142/place-promote", version = "=0.1.0" }
+#   place-stage = { github = "Gravemind1142/place-stage", version = "=0.1.0" }
 
 on:
   push:
@@ -30,10 +30,10 @@ jobs:
       matrix:
         include:
           # Same platforms Lute itself ships for.
-          - { os: ubuntu-latest, target: linux-x86_64, exe: place-promote }
-          - { os: ubuntu-24.04-arm, target: linux-aarch64, exe: place-promote }
-          - { os: macos-latest, target: macos-aarch64, exe: place-promote }
-          - { os: windows-latest, target: windows-x86_64, exe: place-promote.exe }
+          - { os: ubuntu-latest, target: linux-x86_64, exe: place-stage }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64, exe: place-stage }
+          - { os: macos-latest, target: macos-aarch64, exe: place-stage }
+          - { os: windows-latest, target: windows-x86_64, exe: place-stage.exe }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -62,7 +62,7 @@ jobs:
       # --version, and a bad promote config: proves the TOML battery was bundled.
       - name: Smoke test
         run: |
-          "dist/${{ matrix.exe }}" --version | grep -q "place-promote ${GITHUB_REF_NAME#v}"
+          "dist/${{ matrix.exe }}" --version | grep -q "place-stage ${GITHUB_REF_NAME#v}"
           printf '[from]\nplace = "1/2"\n[to]\nplace = "3/4"\n[pach]\n' > smoke.toml
           set +e
           ROBLOX_API_KEY=unused "dist/${{ matrix.exe }}" promote smoke.toml > smoke.out 2>&1
@@ -73,7 +73,7 @@ jobs:
 
       - name: Package
         run: |
-          name="place-promote-${GITHUB_REF_NAME}-${{ matrix.target }}.zip"
+          name="place-stage-${GITHUB_REF_NAME}-${{ matrix.target }}.zip"
           # The binary goes at the root of the zip, where Foreman looks for it.
           if [ "$RUNNER_OS" = "Windows" ]; then
             (cd dist && 7z a "../$name" "${{ matrix.exe }}")

@@ -2,7 +2,7 @@
 -- Integration test against the two test universes (CONTRIBUTING.md). Needs .env loaded and the
 -- fixture built (`rojo build tests/fixture/fixture.project.json -o build/fixture.rbxl`):
 --   set -a; . <(tr -d '\r' < .env); set +a; lute run tests/integration.luau
--- It publishes the target place several times. Set PLACE_PROMOTE to run a compiled binary
+-- It publishes the target place several times. Set PLACE_STAGE to run a compiled binary
 -- instead of the source.
 
 local fs = require("@std/fs")
@@ -26,7 +26,7 @@ end
 
 type Run = { code: number, report: any, stderr: string }
 local function cli(argv: { string }): Run
-	local command = if env.PLACE_PROMOTE then { env.PLACE_PROMOTE } else { "lute", "run", "src/main.luau" }
+	local command = if env.PLACE_STAGE then { env.PLACE_STAGE } else { "lute", "run", "src/main.luau" }
 	for _, a in argv do
 		table.insert(command, a)
 	end

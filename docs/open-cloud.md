@@ -1,6 +1,6 @@
 # How Open Cloud behaves for place promotion
 
-place-promote depends on Open Cloud behaviour that the API reference leaves out or gets
+place-stage depends on Open Cloud behaviour that the API reference leaves out or gets
 wrong. This file records what we found, how we found it, and what re-checks it. For how
 Luau Execution tasks behave as a runtime (errors, logs, return values, `loadstring`,
 plugin APIs), see studio-run's
@@ -12,7 +12,7 @@ Create on, a target with it off) and one API key.
 
 ## Re-checking
 
-- **`tests/integration.luau`** re-checks what place-promote relies on most: byte-for-byte
+- **`tests/integration.luau`** re-checks what place-stage relies on most: byte-for-byte
   copies, the version header, the latest-version guards, save-only-on-success,
   de-duplication and gzip downloads. See [CONTRIBUTING.md](../CONTRIBUTING.md#integration-test).
 - **`spikes/`** holds the scripts that found each fact, run once and kept for re-running
@@ -29,7 +29,7 @@ code if they relied on it.
 |---|---|---|
 | `GET /asset-delivery-api/v1/assetId/{place}` (or `/version/{n}`) with an API key returns JSON with a short-lived CDN `location`, which serves the place file. It needs `legacy-asset:manage`. | Spike 01. | integration §1 |
 | **The `roblox-assetversionnumber` response header names the version served**, so it resolves `latest` to a number. The JSON body doesn't. | Spike 01 (header 4 before an upload, 5 after). | integration §1 |
-| **The header lags a save by seconds**: read right after a task saved, it still showed the old number; once it read 9 when the latest was 13. Repeated reads agree once it settles. | Spikes 02, 03, 05. | — (place-promote polls) |
+| **The header lags a save by seconds**: read right after a task saved, it still showed the old number; once it read 9 when the latest was 13. Repeated reads agree once it settles. | Spikes 02, 03, 05. | — (place-stage polls) |
 | **Downloads are gzip-encoded** since 2026-11-28: the location has `encoding=gzip`, and the CDN answers `Content-Encoding: gzip` whatever `Accept-Encoding` says. On 2026-11-27 the same calls served the raw `.rbxl`. Lute's HTTP client doesn't decode it. | curl with and without `Accept-Encoding`; every source and target version checked on 2026-11-28. | unit `gzip`; integration §1 |
 | A download of an uploaded version is **byte for byte** the uploaded file (after gzip decoding). | SHA-256 of the fixture and of a Studio-published place, uploaded and downloaded. | integration §1, §6, §8 |
 | `place-version-history-api` answers `403 Scope not authorized` to a key with the three scopes below; the docs list `universe.place:read`. Not needed: the header gives the version. | Spike 01. | — |
@@ -42,13 +42,13 @@ code if they relied on it.
 | `POST /universes/v1/{universe}/places/{place}/versions?versionType=Saved\|Published` with the binary `.rbxl` as `application/octet-stream` returns `{"versionNumber": n}`. It needs `universe-places:write`. | Spike 01. | integration §1–2 |
 | **An upload whose bytes equal the latest version's creates no version**: it returns the latest version's number. This holds whatever the version type: Saved, Saved, Published, Published, Saved of one file all returned 50. | A probe on the target, 2026-11-28. studio-run saw it once too. | unit `promote`; integration §2, §7 |
 | **A de-duplicated Published upload publishes the existing version in place**: Creator Hub marks 50 published, and 48, a Saved copy re-uploaded as Published. Saved uploads (43, 47) stay unpublished. | Creator Hub, 2026-11-28. | — (Creator Hub only) |
-| **The size limit is about 100 MiB**: 10, 50, 75, 90 and 100.0 MB (100,015,017 bytes) uploaded; 105,278,945 bytes got a gateway **HTML** `400 Bad request`, not JSON. A 50 MB upload took 9 s, its download 3 s. | Spikes 07, 07b, with incompressible Rojo-built places. | — (place-promote refuses before uploading) |
+| **The size limit is about 100 MiB**: 10, 50, 75, 90 and 100.0 MB (100,015,017 bytes) uploaded; 105,278,945 bytes got a gateway **HTML** `400 Bad request`, not JSON. A 50 MB upload took 9 s, its download 3 s. | Spikes 07, 07b, with incompressible Rojo-built places. | — (place-stage refuses before uploading) |
 | Uploading the same file into another universe works: the copy is just another upload. | Every promote in the tests. | integration §2, §7 |
 | The Assets API (`PATCH /assets/v1/assets/{place}`, `published: true`) also publishes, but takes a file too and needs `universe:publish` (`403` without it), so it adds nothing. | Spike 04. | — |
 
 ## Tasks
 
-How place-promote uses Luau Execution. Runtime behaviour (errors, logs, return values) is
+How place-stage uses Luau Execution. Runtime behaviour (errors, logs, return values) is
 in studio-run's notes, which agree with ours where they overlap.
 
 | Finding | How we know | Check |
@@ -85,7 +85,7 @@ in studio-run's notes, which agree with ours where they overlap.
 |---|---|---|
 | **In a live session, `latest` is the last autosave**, which caught changes 1–3 minutes after they were made (two samples, one editor). | Spike 09 (parts added at 1:03 and 1:13, in versions saved at 1:06 and 1:14). | — |
 | Autosaves aren't published, and closing Studio with nothing new saves nothing. | Spike 09; Creator Hub. | — |
-| Team Create is set per experience, so a place people edit and a place-promote target can't share a universe. | Creator Hub. | — |
+| Team Create is set per experience, so a place people edit and a place-stage target can't share a universe. | Creator Hub. | — |
 
 ## Keys and scopes
 

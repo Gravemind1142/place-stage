@@ -39,7 +39,7 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     concurrency:
-      group: place-promote-integration
+      group: place-stage-integration
       cancel-in-progress: false
     env:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}

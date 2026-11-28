@@ -133,7 +133,7 @@ return function(ctx: context.Context, options: Options): { [string]: any }
 
 	local result = t.output and t.output.results and t.output.results[1]
 	if typeof(result) ~= "table" or result.protocol ~= prelude.PROTOCOL then
-		failure.raise("api", "the task completed without place-promote's result; was the prelude replaced?", step)
+		failure.raise("api", "the task completed without place-stage's result; was the prelude replaced?", step)
 	end
 	step.script.ok = result.ok
 	step.script.summary = result.summary

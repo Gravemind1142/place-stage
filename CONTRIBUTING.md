@@ -2,7 +2,7 @@
 
 Thanks for helping. Bug reports, fixes, docs and new findings about Open Cloud are all
 welcome. For anything bigger than a fix, please open an issue first so we can agree on the
-approach. [docs/spec.md](docs/spec.md) describes how place-promote works, and
+approach. [docs/spec.md](docs/spec.md) describes how place-stage works, and
 [docs/open-cloud.md](docs/open-cloud.md) what it relies on Open Cloud to do.
 
 ## Setup
@@ -39,7 +39,7 @@ lute pkg install --vendor   # Lute's batteries, from pkg.lock.luau, into .lpm/
 lute check src/*.luau src/commands/*.luau tests/*.luau   # type check (strict for src/)
 lute test tests                                          # unit tests
 lute run src/main.luau --help                            # run from source
-lute compile src/main.luau --output build/place-promote  # a standalone executable
+lute compile src/main.luau --output build/place-stage    # a standalone executable
 ```
 
 The unit tests need no network. The prelude tests compile the real task source and run it
@@ -70,7 +70,7 @@ set -a; . <(tr -d '\r' < .env); set +a
 lute run tests/integration.luau
 ```
 
-It takes a few minutes, mostly task rate limits. Set `PLACE_PROMOTE` to a compiled binary to
+It takes a few minutes, mostly task rate limits. Set `PLACE_STAGE` to a compiled binary to
 test that instead of the source. In CI the same values come from the repository secrets
 `ROBLOX_API_KEY`, `TEST_SOURCE_UNIVERSE_ID`, `TEST_SOURCE_PLACE_ID`,
 `TEST_TARGET_UNIVERSE_ID` and `TEST_TARGET_PLACE_ID`; for GitHub's runners, the key needs
@@ -81,7 +81,7 @@ slowly in a task that a large place never loads ([open-cloud.md](docs/open-cloud
 
 ## Finding out what Open Cloud does
 
-Much of what place-promote relies on is undocumented or documented wrong.
+Much of what place-stage relies on is undocumented or documented wrong.
 [docs/open-cloud.md](docs/open-cloud.md) records each finding, how we know, and what
 re-checks it. To investigate something new, write a spike in `spikes/` (see
 [spikes/README.md](spikes/README.md)), run it against the test experiences, and add a row

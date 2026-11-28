@@ -75,7 +75,7 @@ run("l3. hot loop, --!native after a comment line", base, "-- prelude\n--!native
 
 -- m. binary input: create, upload, read in task
 do
-	local payload = string.rep("place-promote binary input ", 40000) .. "\0\1\2\255"
+	local payload = string.rep("place-stage binary input ", 40000) .. "\0\1\2\255"
 	local status, bi = lib.api("POST", `/cloud/v2/universes/{P.universe}/luau-execution-session-task-binary-inputs`, { size = #payload })
 	lib.show("\n== m. create binary input", { status = status, path = bi.path, size = bi.size, hasUploadUri = bi.uploadUri ~= nil,
 		uploadHost = bi.uploadUri and string.match(bi.uploadUri, "^https://([^/]+)") })

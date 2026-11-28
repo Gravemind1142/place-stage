@@ -15,9 +15,9 @@ local prelude = {}
 prelude.PROTOCOL = 1
 prelude.MAX_SOURCE_BYTES = 1048576 -- verified: the API rejects larger sources
 prelude.MAX_RECORD_BYTES = 1000000 -- well under the 4 MB return-value limit
-prelude.MAGIC = "PPI1"
+prelude.MAGIC = "PSI1"
 
--- Packs named inputs into one buffer: "PPI1", u32 count, then per input (sorted by name)
+-- Packs named inputs into one buffer: "PSI1", u32 count, then per input (sorted by name)
 -- u32 name length, name, u32 data length, data. All little-endian.
 function prelude.pack(inputs: { [string]: string }): string
 	local names: { string } = {}
@@ -52,7 +52,7 @@ local __save = __SAVE__
 local __invocation = ({...})[1]
 
 local function __unpack(b: buffer): { [string]: buffer }
-	assert(buffer.len(b) >= 8 and buffer.readstring(b, 0, 4) == "PPI1", "the binary input isn't a place-promote input pack")
+	assert(buffer.len(b) >= 8 and buffer.readstring(b, 0, 4) == "PSI1", "the binary input isn't a place-stage input pack")
 	local out, o = {}, 8
 	for _ = 1, buffer.readu32(b, 4) do
 		local nameLength = buffer.readu32(b, o)
@@ -75,7 +75,7 @@ local function __run()
 	if typeof(__invocation) == "table" and typeof(__invocation.BinaryInput) == "buffer" then
 		local ok, unpacked = pcall(__unpack, __invocation.BinaryInput)
 		if not ok then
-			return { ok = false, summary = "place-promote couldn't read its inputs: " .. tostring(unpacked), rolledBack = true }
+			return { ok = false, summary = "place-stage couldn't read its inputs: " .. tostring(unpacked), rolledBack = true }
 		end
 		inputs = unpacked
 	end
@@ -143,7 +143,7 @@ function prelude.source(options: Options): string
 	tail = string.gsub(tail, "__SAVE__", if options.save then "true" else "false")
 	tail = string.gsub(tail, "__MAX_RECORD__", tostring(prelude.MAX_RECORD_BYTES))
 	tail = string.gsub(tail, "__PROTOCOL__", tostring(prelude.PROTOCOL))
-	return "--!native\n-- place-promote prelude: the patch script is wrapped below; see spec §4.3.\nlocal main = (function()\n"
+	return "--!native\n-- place-stage prelude: the patch script is wrapped below; see spec §4.3.\nlocal main = (function()\n"
 		.. options.script
 		.. "\nend)()\n"
 		.. tail
