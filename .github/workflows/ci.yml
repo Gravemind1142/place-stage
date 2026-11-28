@@ -10,8 +10,21 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
+  # Type check and unit tests on every platform releases ship for. Nothing here calls Roblox.
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64 }
+          - { os: macos-latest, target: macos-aarch64 }
+          - { os: windows-latest, target: windows-x86_64 }
+    name: unit (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
 
@@ -32,9 +45,20 @@ jobs:
       - name: Unit tests
         run: lute test tests
 
+  # The required check: unit on every platform. always() so it reports a failure instead of
+  # being skipped (which counts as passing).
+  check:
+    if: always()
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - shell: bash
+        run: test "${{ needs.unit.result }}" = "success"
+
   # The integration test against the two test universes (CONTRIBUTING.md). It publishes the target
-  # place, so one run at a time. Skipped with a warning when the secrets aren't set (or on a
-  # pull request from a fork).
+  # place, so one run at a time, and only on Linux: the Open Cloud calls don't depend on the
+  # platform, and the unit tests cover the rest. Skipped with a warning when the secrets aren't
+  # set (or on a pull request from a fork).
   integration:
     needs: check
     runs-on: ubuntu-latest
