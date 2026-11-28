@@ -1,7 +1,7 @@
 return {
 	package = {
 		name = "place-stage",
-		version = "0.0.0",
+		version = "0.1.0",
 		dependencies = {
 			-- Lute's batteries (toml for promote configs), pinned to the same tag as foreman.toml's lute.
 			batteries = {

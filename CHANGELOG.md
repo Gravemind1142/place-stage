@@ -6,9 +6,11 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
-- First release, 0.1.0.
+- First release.
 - `snapshot`: download a place version, with a sidecar naming its number and SHA-256.
   Gzip-encoded downloads (the CDN's default since 2026-11-28) are decoded and checked.
 - `upload`: upload a file as a Saved or Published version, with `--expect-latest`, and a
@@ -18,8 +20,11 @@ All notable changes to this project are recorded here. The format follows
   `ok = true`, and only on the latest version; without it, a dry run.
 - `rollback`: re-publish an older version's content, byte for byte, with a required
   `--expect-latest`.
-- `promote`: copy a version to another place, then patch it or publish it (`[to] publish = true`), and optionally
-  download the result, from a TOML config.
+- `promote`: copy a version to another place, then patch it or publish it
+  (`[to] publish = true`), and optionally download the result, from a TOML config.
 - A JSON report of every version read or created (`--format json`, `--report`), and exit
   codes 0, 1, 2, 124 and 125.
 - Compiled executables for Linux, macOS and Windows on GitHub releases, for Foreman.
+
+[Unreleased]: https://github.com/Gravemind1142/place-stage/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Gravemind1142/place-stage/releases/tag/v0.1.0
