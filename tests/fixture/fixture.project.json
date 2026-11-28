@@ -1,0 +1,23 @@
+{
+  "name": "place-promote-fixture",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [512, 20, 512],
+          "CFrame": { "CFrame": { "position": [0, -10, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } }
+        }
+      },
+      "Fixture": {
+        "$className": "Folder",
+        "$attributes": {
+          "FixtureVersion": 1
+        }
+      }
+    }
+  }
+}
