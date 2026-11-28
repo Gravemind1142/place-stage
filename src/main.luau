@@ -1,5 +1,5 @@
 --!strict
--- place-promote: copy, patch and publish Roblox places from CI. See place-promote.md.
+-- place-promote: copy, patch and publish Roblox places from CI. See docs/spec.md.
 
 local fs = require("@std/fs")
 local io = require("@std/io")

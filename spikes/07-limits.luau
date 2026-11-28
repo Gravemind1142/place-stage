@@ -1,5 +1,6 @@
 -- Spike 7: timeout format, Retry-After on 429, directives inside the wrapper, upload size
--- limit, binary input lifetime. Needs build/big/big{10,50,100,250}.rbxl (see RESULTS.md).
+-- limit, binary input lifetime. Needs build/big/big{10,50,100,250}.rbxl: Rojo-built places of
+-- incompressible ModuleScripts (base64 of random bytes in comments), about 5 MB each.
 local lib = require("./lib")
 local task = require("@std/task")
 local P = lib.dst

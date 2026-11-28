@@ -2,7 +2,7 @@ name: Release
 
 # Pushing a tag like v0.1.0 builds place-promote for each platform with `lute compile` and
 # publishes a GitHub release that Foreman can install from:
-#   place-promote = { github = "<owner>/place-promote", version = "=0.1.0" }
+#   place-promote = { github = "Gravemind1142/place-promote", version = "=0.1.0" }
 
 on:
   push:

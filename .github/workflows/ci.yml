@@ -32,7 +32,7 @@ jobs:
       - name: Unit tests
         run: lute test tests
 
-  # The integration test against the two test universes (spec §8). It publishes the target
+  # The integration test against the two test universes (CONTRIBUTING.md). It publishes the target
   # place, so one run at a time. Skipped with a warning when the secrets aren't set (or on a
   # pull request from a fork).
   integration:

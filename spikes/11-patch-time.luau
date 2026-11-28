@@ -1,5 +1,6 @@
 -- Spike 11: time a template-like patch in one task, through a place-promote-style prelude.
--- Inputs (built under build/patchtime, see RESULTS.md): stable-v1.rbxl (target place),
+-- Inputs, built under build/patchtime with generated Rojo projects (5,000 ModuleScripts; a
+-- level of 100k anchored Parts using CFrame) and rbxm-publish: stable-v1.rbxl (target place),
 -- build-v2/managed.rbxm + build.json (rbxm-publish build of the same containers, 5,000
 -- scripts), and rbxm-delivery's bundled build/patch.luau.
 local lib = require("./lib")

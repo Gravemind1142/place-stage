@@ -134,7 +134,7 @@ test.case("the script can't see the prelude's locals", function(check)
 	check.eq(r.result.ok, true)
 end)
 
-test.case("top-level export type is rewritten so the wrapped script compiles", function(check)
+test.case("a script's top-level export type compiles inside the wrapper", function(check)
 	local r = run("export type Out = { ok: boolean }\nexport type X = number\nreturn function(): Out return { ok = true } end")
 	check.eq(r.result.ok, true)
 end)

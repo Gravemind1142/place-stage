@@ -1,5 +1,5 @@
 --!nonstrict
--- Integration test against the two test universes (spec §8). Needs .env loaded and the
+-- Integration test against the two test universes (CONTRIBUTING.md). Needs .env loaded and the
 -- fixture built (`rojo build tests/fixture/fixture.project.json -o build/fixture.rbxl`):
 --   set -a; . <(tr -d '\r' < .env); set +a; lute run tests/integration.luau
 -- It publishes the target place several times. Set PLACE_PROMOTE to run a compiled binary

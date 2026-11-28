@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- First release, 0.1.0.
+- `snapshot`: download a place version, with a sidecar naming its number and SHA-256.
+  Gzip-encoded downloads (the CDN's default since 2026-11-28) are decoded and checked.
+- `upload`: upload a file as a Saved or Published version, with `--expect-latest`, and a
+  100 MiB guard.
+- `exec`: run a patch script on a version in an Open Cloud Luau Execution task, with
+  `--input` and `--arg`. With `--save`, publish the result only if the script returned
+  `ok = true`, and only on the latest version; without it, a dry run.
+- `rollback`: re-publish an older version's content, byte for byte, with a required
+  `--expect-latest`.
+- `promote`: copy a version to another place, then patch it or publish it, and optionally
+  download the result, from a TOML config.
+- A JSON report of every version read or created (`--format json`, `--report`), and exit
+  codes 0, 1, 2, 124 and 125.
+- Compiled executables for Linux, macOS and Windows on GitHub releases, for Foreman.

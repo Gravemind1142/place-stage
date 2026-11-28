@@ -33,14 +33,6 @@ function prelude.pack(inputs: { [string]: string }): string
 	return table.concat(parts)
 end
 
--- Luau only allows `export type` at the top level; inside the wrapper it would be a syntax
--- error, and exports mean nothing in a task.
-function prelude.unexport(script: string): string
-	local out = string.gsub(script, "^export%s+type%s", "type ")
-	out = string.gsub(out, "\nexport%s+type%s", "\ntype ")
-	return out
-end
-
 local function literal(map: { [string]: string }): string
 	local names: { string } = {}
 	for name in map do
@@ -152,7 +144,7 @@ function prelude.source(options: Options): string
 	tail = string.gsub(tail, "__MAX_RECORD__", tostring(prelude.MAX_RECORD_BYTES))
 	tail = string.gsub(tail, "__PROTOCOL__", tostring(prelude.PROTOCOL))
 	return "--!native\n-- place-promote prelude: the patch script is wrapped below; see spec §4.3.\nlocal main = (function()\n"
-		.. prelude.unexport(options.script)
+		.. options.script
 		.. "\nend)()\n"
 		.. tail
 end
