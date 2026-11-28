@@ -1,0 +1,106 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds place-promote for each platform with `lute compile` and
+# publishes a GitHub release that Foreman can install from:
+#   place-promote = { github = "<owner>/place-promote", version = "=0.1.0" }
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the tag matches src/version.luau
+        shell: bash
+        run: |
+          v="$(sed -n 's/^return "\(.*\)"$/\1/p' src/version.luau)"
+          echo "tag=$GITHUB_REF_NAME version=$v"
+          test "$GITHUB_REF_NAME" = "v$v" || { echo "::error::Tag $GITHUB_REF_NAME doesn't match src/version.luau ($v)"; exit 1; }
+
+  compile:
+    needs: version
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # Same platforms Lute itself ships for.
+          - { os: ubuntu-latest, target: linux-x86_64, exe: place-promote }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64, exe: place-promote }
+          - { os: macos-latest, target: macos-aarch64, exe: place-promote }
+          - { os: windows-latest, target: windows-x86_64, exe: place-promote.exe }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Lute
+        env:
+          TOOLS_BIN: ${{ runner.temp }}/tools
+        run: bash scripts/install-tools.sh
+
+      - name: Install packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: lute pkg install --vendor
+
+      - name: Unit tests
+        run: lute test tests
+
+      - name: Compile
+        run: |
+          mkdir -p dist
+          lute compile src/main.luau --output "dist/${{ matrix.exe }}"
+
+      # --version, and a bad promote config: proves the TOML battery was bundled.
+      - name: Smoke test
+        run: |
+          "dist/${{ matrix.exe }}" --version | grep -q "place-promote ${GITHUB_REF_NAME#v}"
+          printf '[from]\nplace = "1/2"\n[to]\nplace = "3/4"\n[pach]\n' > smoke.toml
+          set +e
+          ROBLOX_API_KEY=unused "dist/${{ matrix.exe }}" promote smoke.toml > smoke.out 2>&1
+          code=$?
+          set -e
+          cat smoke.out
+          test "$code" = 2 && grep -q "unknown section \[pach\]" smoke.out
+
+      - name: Package
+        run: |
+          name="place-promote-${GITHUB_REF_NAME}-${{ matrix.target }}.zip"
+          # The binary goes at the root of the zip, where Foreman looks for it.
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            (cd dist && 7z a "../$name" "${{ matrix.exe }}")
+          else
+            (cd dist && zip "../$name" "${{ matrix.exe }}")
+          fi
+          echo "ZIP=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.ZIP }}
+
+  release:
+    needs: compile
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" assets/*.zip \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

@@ -1,4 +1,5 @@
 {
+	"languageMode": "strict",
 	"aliases": {
 		"batteries": "./.lpm/batteries@v1.0.1-nightly.20261120"
 	}

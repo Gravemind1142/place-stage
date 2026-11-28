@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Lute
+        env:
+          TOOLS_BIN: ${{ runner.temp }}/tools
+        run: bash scripts/install-tools.sh
+
+      # @batteries (TOML) from pkg.lock.luau, into .lpm/ where .luaurc points.
+      - name: Install packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: lute pkg install --vendor
+
+      - name: Type check
+        run: lute check src/*.luau src/commands/*.luau tests/*.luau
+
+      - name: Unit tests
+        run: lute test tests
+
+  # The integration test against the two test universes (spec §8). It publishes the target
+  # place, so one run at a time. Skipped with a warning when the secrets aren't set (or on a
+  # pull request from a fork).
+  integration:
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency:
+      group: place-promote-integration
+      cancel-in-progress: false
+    env:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      TEST_SOURCE_UNIVERSE_ID: ${{ secrets.TEST_SOURCE_UNIVERSE_ID }}
+      TEST_SOURCE_PLACE_ID: ${{ secrets.TEST_SOURCE_PLACE_ID }}
+      TEST_TARGET_UNIVERSE_ID: ${{ secrets.TEST_TARGET_UNIVERSE_ID }}
+      TEST_TARGET_PLACE_ID: ${{ secrets.TEST_TARGET_PLACE_ID }}
+    steps:
+      - id: secrets
+        shell: bash
+        run: |
+          if [ -n "$ROBLOX_API_KEY" ] && [ -n "$TEST_SOURCE_PLACE_ID" ] && [ -n "$TEST_TARGET_PLACE_ID" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Skipping the integration test: set the ROBLOX_API_KEY and TEST_* secrets (see .env.example)."
+          fi
+
+      - if: steps.secrets.outputs.present
+        uses: actions/checkout@v5
+
+      - if: steps.secrets.outputs.present
+        name: Install Lute and Rojo
+        env:
+          TOOLS_BIN: ${{ runner.temp }}/tools
+          INSTALL_ROJO: "true"
+        run: bash scripts/install-tools.sh
+
+      - if: steps.secrets.outputs.present
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: lute pkg install --vendor
+
+      - if: steps.secrets.outputs.present
+        name: Integration test
+        run: |
+          mkdir -p build
+          rojo build tests/fixture/fixture.project.json -o build/fixture.rbxl
+          lute run tests/integration.luau

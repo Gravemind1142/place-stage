@@ -1,6 +1,8 @@
 # place-promote: copy, patch and publish Roblox places from CI
 
-Working name. Status: spec, nothing built.
+Working name. Status: **v0.1.0 built** (`snapshot`, `upload`, `exec`, `rollback`, `promote`,
+reports; `src/`), unit and integration tests passing (§8), CI and release workflows
+written (`.github/workflows/`) but not yet run: the repo has no remote.
 
 ## 1. Problem
 
@@ -24,7 +26,7 @@ place-promote does four things, and records them:
    anyone's work.
 2. **Run** one patch script on a place version in a Luau Execution task, and save the
    result only if the script says it succeeded.
-3. **Publish** a version.
+3. **Roll back** a place to an older version's content, published.
 4. **Report** every version it read or created, and what ran on each.
 
 `promote` chains the first three steps, as configured in a file.
@@ -87,7 +89,10 @@ the sidecar always names a concrete version.
 
 Verified 2026-11-27 (`spikes/RESULTS.md`): with an API key, the endpoint (with or without
 `/version/{n}`) returns JSON with a short-lived CDN `location`, and the location serves
-the binary `.rbxl`. The response's `roblox-assetversionnumber` header names the version
+the binary `.rbxl`, gzip-encoded since 2026-11-28 (`encoding=gzip` in the location,
+`Content-Encoding: gzip` regardless of `Accept-Encoding`; raw the day before). Lute's HTTP
+client doesn't decode it, so place-promote does (`src/gzip.luau`, a vendored pure-Luau
+inflate, checked against the gzip CRC-32). The response's `roblox-assetversionnumber` header names the version
 served, which is how `latest` is resolved: download once without a version, read the
 header, and record that number. The header can lag a save by a few seconds, so it's never
 used alone to detect a new version (§4.3).
@@ -101,6 +106,11 @@ place-promote upload build/source.rbxl --to 444/333 --type saved
 `POST /universes/v1/{universeId}/places/{placeId}/versions?versionType=Saved|Published`
 (scope `universe-places:write`). Prints the new version number (the response's
 `versionNumber`). Verified: a download of that version is byte-identical to the upload.
+An upload identical to the latest version creates no new version: the API returns the
+latest version's number, for Saved and Published alike (verified 2026-11-28). A Published
+one still publishes that version, in place (Creator Hub marks it). So an upload doesn't
+always create latest + 1: the report marks such an upload `deduplicated`, and a re-upload
+publish `inPlace`.
 Files over 100 MiB are refused before uploading: the API's limit is about 100 MiB
 (100.0 MB uploaded, 105.3 MB didn't), and it rejects larger files with an HTML `400`
 page rather than JSON.
@@ -122,6 +132,16 @@ place-promote exec 444/333@57 --script build/patch.luau \
 ```
 
 Runs one Luau Execution task on that version, with one patch script.
+
+- **With `--save`** it patches and publishes. The place must name a version, and that
+  version must be the latest (below).
+- **Without `--save`** it's a dry run: the same task (prelude, inputs, contract) with no
+  save, so nothing is published. Its main use is **testing a patch without publishing**,
+  e.g. a project's PR CI running a changed patch script against a real Stable version,
+  since every task save publishes and there's no other way to try a patch on a real place.
+  It can also check a version's contents, though rocale-cli covers plain inspection too.
+  A dry run before the real save in a deploy adds nothing: the prelude already refuses to
+  save a failed patch, and the script is the same.
 
 **The task environment.** What the script can rely on:
 
@@ -205,46 +225,64 @@ end
   itself, so a failed or partial patch never becomes a version. Verified: a task that
   changes the place and errors or returns without saving leaves no version, but a save
   lands immediately and an error after it doesn't undo it, so nothing that can fail may
-  run after the save. Without `--save`, `exec` is a dry run: a way to check a version
-  without changing it.
+  run after the save.
 - **A task's save publishes.** Verified in Creator Hub's version history: every version
   saved from a task (14 of them, with and without option tables, including ones whose
   task errored after saving) is marked published, while Saved uploads aren't. There is
   no known way to save from a task without publishing, and `SavePlaceAsync` ignores
   unknown options. So `exec --save` makes the patched version live at once, and the save
-  rule above is the only thing between a failed patch and players. To check a patch
-  before it goes live, run `exec` without `--save` first (a dry run on the same version).
-- **`--expect-latest` with `--save`.** Saving always creates latest + 1 with the content
-  of the version the task ran on (verified: a task on @2 while latest was @4 saved @5 with
-  @2's content), so it silently replaces newer work just as an upload would. `exec --save`
-  takes the same guard as `upload`.
+  rule above is the only thing between a failed patch and players. To try a patch without
+  publishing, run `exec` without `--save`.
+- **`--save` patches only the latest version.** Saving always creates latest + 1 with
+  the content of the version the task ran on (verified: a task on @2 while latest was @4
+  saved @5 with @2's content), so patching an older version would silently discard the
+  newer ones. So `--save` needs an explicit `@version` (exit 2 without one, since "latest"
+  could move while the task loads), and refuses with exit 1 before creating any task
+  unless that version is the latest. The version you name is the version you get, or
+  nothing happens; there's no separate `--expect-latest` for `exec`. Deliberately
+  patching an older version (superseding newer ones) isn't supported until someone needs
+  it. In a chain the version comes from the previous step: `upload` reports the version it
+  created (`steps[0].version` with `--format json`), which `exec @<n> --save` then patches.
+- **Dry runs need no version.** Without `@version`, the task runs on latest and its path
+  names the concrete version, which the report records; no download scope is needed.
+- **The result is checked before saving.** The prelude JSON-encodes the script's `record`
+  and refuses (`ok = false`) one that can't be encoded or is over 1 MB, so the task can't
+  fail on its return value after it has already published.
 - **Version after save.** `SavePlaceAsync` returns nothing and `game.PlaceVersion` keeps
   the loaded version (verified). place-promote reads latest before the task and, after it
   completes, polls the version header until it's above that number. That's sound because
-  targets are tool-owned and `--expect-latest` already rules out another writer.
+  targets are tool-owned and the latest-version check already rules out another writer.
 - **Result:** the script's `ok`, `summary`, `record` and `rolledBack`, the task logs
   (`GET .../logs?view=STRUCTURED`), and with `--save` the new version number.
 
-### 4.4 `publish`
+### 4.4 `rollback`
 
 ```sh
-place-promote publish 444/333@58 --strategy auto
+place-promote rollback 444/333@118 --expect-latest 120
 ```
 
-Publishes an existing version's content. Both strategies create a new version (latest + 1)
-rather than flagging the old one, so both take `--expect-latest`:
+Re-publishes an **older** version's content: downloads @118 and uploads it as Published,
+byte for byte, as a new version (latest + 1). Creator Hub's "Restore" only saves a version,
+and publishing it otherwise needs Studio, so this is how CI rolls a place back within
+itself.
 
-1. `reupload` (default): `snapshot` that version and `upload` it as Published. Verified to work
-   with `universe-places:write`; the file is byte-identical, and the engine sees a
-   Studio-published place's unions, MeshParts, SurfaceAppearances, PackageLinks and
-   terrain unchanged in the copy (§9.4).
-2. `task`: run a task on that version that only calls `SavePlaceAsync()`, which publishes
-   (§4.3). No download or upload, but the engine re-serializes the place, so the result
-   isn't byte-identical, and it's subject to the task's 5 minutes.
+- **Older versions only.** The version must be older than the latest; otherwise it's bad
+  usage (exit 2), since there's nothing to roll back to.
+- **`--expect-latest` is required:** a rollback states what it replaces, and refuses
+  (exit 1) if the place moved since. The report records `from` (the version restored) and
+  `replaced` (the latest it replaced).
+- **Identical content:** if the older version's bytes equal the latest's, the upload is
+  de-duplicated and publishes the latest in place (§4.2); the report says `inPlace`.
 
-The Assets API's `PATCH /assets/v1/assets/{placeId}` with `published: true` also
-publishes, but it takes a file too and needs `universe:publish`, so it adds nothing over
-`reupload`.
+Verified for the mechanism (a Published re-upload) with `universe-places:write`: the file
+is byte-identical, and the engine sees a Studio-published place's unions, MeshParts,
+SurfaceAppearances, PackageLinks and terrain unchanged in the copy (§9.4).
+
+**Not here:** publishing new content. That's `promote` (the patch's save, or `[publish]`) or
+`upload --type published`. A task-save strategy was dropped: it re-serializes the place, so
+it isn't byte-identical, and it saves nothing worth having below 100 MiB. The Assets API's
+`PATCH /assets/v1/assets/{placeId}` with `published: true` also takes a file and needs
+`universe:publish`, so it adds nothing either.
 
 ### 4.5 `promote`
 
@@ -263,9 +301,7 @@ place = "444/333"
 script = "build/patch.luau"
 inputs = { data = "build/data.bin" }
 args = { mode = "strict" }
-
-[publish]
-strategy = "auto"
+timeout = 240
 
 [artifacts]
 snapshot-result = "build/result.rbxl"   # download the final version
@@ -275,20 +311,26 @@ snapshot-result = "build/result.rbxl"   # download the final version
 place-promote promote promote.toml --report build/promote.json
 ```
 
-Steps, each skipped if its section is absent:
-1. Resolve `from` to a concrete version and record `to`'s latest version.
-2. `snapshot` the source and `upload` it to `to` as Saved (with `--expect-latest`).
-3. `exec` the patch script with `--save` (with `--expect-latest` set to the version step 2
-   created).
-4. `publish` the version step 2 created (with `--expect-latest`), but only when there was
-   no step 3: a patch saved with `--save` is already published.
-5. Download the result if `artifacts.snapshot-result` is set.
+Steps:
+1. Resolve `from` to a concrete version (by downloading it) and record `to`'s latest.
+2. Upload the copy to `to`, refusing if `to` moved since step 1: **as Saved** when there's
+   a `[patch]` (for the patch to work on), **as Published** with `[publish]`, else as Saved.
+3. With `[patch]`: `exec` the patch script with `--save` on the version step 2 created
+   (which must still be the latest). The save publishes.
+4. Download the result if `artifacts.snapshot-result` is set.
+
+`[patch]` and `[publish]` are exclusive: the patch's save publishes, so `[publish]` with
+`[patch]` is a config error. `[publish]` takes no keys. Without either, the copy is left
+Saved and unpublished. Unknown sections and keys are errors, so a typo can't silently skip
+a step. Paths are relative to the working directory.
 
 Any failed step stops the run, and nothing is published unless every earlier step passed.
 The Saved versions a failed run leaves behind are harmless: they're not published, and
 the next run uploads on top of them. A patch can't be staged unpublished (§4.3), so its
-checks belong in the script, which runs before the save. A plain copy-and-publish is the same file without
-`[patch]`, usually with `from.version` pinned to a version an earlier report recorded.
+checks belong in the script, which runs before the save. A plain copy-and-publish is
+`[from]`, `[to]` and `[publish]`, usually with `from.version` pinned to a version an earlier
+report recorded. If the copy's bytes equal `to`'s latest, the upload creates no version
+(`deduplicated` in the report), though with `[publish]` it still publishes it (§4.2).
 
 ## 5. Report
 
@@ -303,12 +345,17 @@ checks belong in the script, which runs before the save. A plain copy-and-publis
     { "name": "patch",   "ok": true, "version": 58, "taskId": "...",
       "inputs": { "data": "9b1d...0a" },
       "script": { "path": "build/patch.luau", "sha256": "77e0...4c", "ok": true,
-                  "summary": "stripped 41 PackageLinks", "record": { "stripped": 41 } } },
-    { "name": "publish", "ok": true, "version": 58, "strategy": "reupload" }
+                  "summary": "stripped 41 PackageLinks", "record": { "stripped": 41 } } }
   ],
   "ok": true
 }
 ```
+
+Each command writes the same shape with one step (`--report <file>`, or `--format json` on
+stdout), plus `command` and, on failure, `error: { kind, message }`, where `kind` is
+`usage`, `refused`, `patch`, `timeout` or `api` (the exit code follows from it). A
+`snapshot` also writes a sidecar `<out>.json` with universe, place, version, SHA-256 and
+size.
 
 Every created version traces back to the source version, the SHA-256 of the script that
 patched it and of each input, and the script's `record`. place-promote copies `record`
@@ -336,8 +383,8 @@ without place-promote knowing its shape.
 | Command | Scopes |
 |---|---|
 | `snapshot` | `legacy-asset:manage`. Verified: it can't upload or run tasks, but it **can't be restricted to experiences**, so it reads every place the key's owner can access |
-| `upload`, `publish --strategy reupload` | `universe-places:write` on the target (verified for Saved and Published) |
-| `exec`, including `--save`, and `publish --strategy task` | `luau-execution-sessions:write` on the place. Verified: it alone runs tasks and saves, and since a task save publishes (§4.3), **this scope can publish** |
+| `upload`, `rollback` | `universe-places:write` on the target (verified for Saved and Published). `rollback` also needs `legacy-asset:manage`, to download the version and read the latest |
+| `exec`, including `--save` | `luau-execution-sessions:write` on the place. Verified: it alone runs tasks and saves, and since a task save publishes (§4.3), **this scope can publish**. `exec --save` and `upload --expect-latest` also need `legacy-asset:manage`, to read the latest version from the download header |
 
 `place-version-history-api` answers `403 Scope not authorized` to this key set; the docs
 list `universe.place:read` for it (untested). place-promote doesn't need it (§4.3).
@@ -354,9 +401,13 @@ the rest of the DataModel wouldn't round-trip.
 
 ## 8. Testing the tool
 
-- Unit tests for input packing, prelude generation (wrapping the script, saving only when
-  it returns `ok = true`, treating an error as `rolledBack = false`), config parsing and
-  report building run with `lute test`.
+- Unit tests (`tests/*.test.luau`, `lute test tests`) cover argument and place parsing,
+  the HTTP client (key only on apis.roblox.com, `Retry-After`, no retry of creates), and
+  `exec` against a fake Open Cloud. The prelude tests compile the real task source with
+  `@std/luau` and run it against a fake `game`, so the save rule itself is tested: making
+  the prelude save after a failed patch fails three of them.
+- `tests/integration.luau` runs the CLI (source, or a compiled binary via
+  `PLACE_PROMOTE`) against the test universes; the steps below.
 - Integration tests run against two dedicated test universes, mirroring production: a
   source universe with Team Create on (like Dev) and a target universe with it off, so
   every promote crosses universes. Their IDs and the API key come from a gitignored `.env`
@@ -377,7 +428,7 @@ the rest of the DataModel wouldn't round-trip.
 Spike results for each are in `spikes/RESULTS.md` (2026-11-27).
 
 1. **Publishing from a task: resolved, inverted.** Every task save publishes, with or
-   without options (§4.3). The `task` strategy exists, and `exec --save` can't save
+   without options (§4.3). `exec --save` can't save
    without publishing. Still open: whether some undocumented option saves *without*
    publishing; unknown options are ignored, so only a lucky guess or Roblox can say.
 2. **Version after save: resolved.** Not returned; found by polling the version header
@@ -401,7 +452,13 @@ Spike results for each are in `spikes/RESULTS.md` (2026-11-27).
 
 ## 10. Milestones
 
-- **v0.1:** `snapshot`, `upload`, `exec` with one input and `--save`, `--expect-latest`
-  (`exec --save` isn't safe without it), report.
-- **v0.2:** multiple inputs and args, `publish` with `reupload` and `task`.
-- **v0.3:** `promote` with config files, `--explain-scopes`, retries.
+- **v0.1.0 (built; the first release):** `snapshot`; `upload` with `--expect-latest`;
+  `exec` with inputs, args and `--save` (latest version only); `rollback`; `promote` with config files; reports; re-creating a binary input that
+  expired while waiting out rate limits; gzip-encoded downloads; CI (type check and unit
+  tests, plus the integration test when secrets are set) and a release workflow
+  publishing compiled executables for Foreman.
+- **Later:** `--explain-scopes`.
+- **Later, not needed for the first release:** allow `exec <place>@latest --save` (or no
+  version), resolved when the run starts and recorded in the report, for people rerunning
+  a patch on a place's current version. It guards the same window as looking the number
+  up first; what it gives up is a script stating which version it expects.
