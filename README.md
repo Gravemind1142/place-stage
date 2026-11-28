@@ -70,8 +70,8 @@ place-stage promote promote.toml --report build/promote.json
 
 place-stage uploads the copy to Stable as a Saved version, runs the patch on it, and
 saves the result, which publishes it, only if the script returned `ok = true`. If the
-patch fails, nothing is published. Without `[patch]`, use `[publish]` to copy and publish
-as is.
+patch fails, nothing is published. Without `[patch]`, set `publish = true` under `[to]` to
+copy and publish as is.
 
 **A task's save always publishes.** There's no way to save a patched version without
 publishing it, so put a patch's checks inside the script, and test a changed patch with a

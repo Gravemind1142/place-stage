@@ -35,7 +35,7 @@ test.case("parses a patching config", function(check)
 end)
 
 test.case("a pinned version and a plain copy-and-publish", function(check)
-	local c = config.parse('[from]\nplace = "1/2"\nversion = 4120\n[to]\nplace = "3/4"\n[publish]\n')
+	local c = config.parse('[from]\nplace = "1/2"\nversion = 4120\n[to]\nplace = "3/4"\npublish = true\n')
 	assert(c)
 	check.eq(c.from.ref.version, 4120)
 	check.eq(c.patch, nil)
@@ -48,8 +48,10 @@ test.case("rejects typos, bad types and unsafe shapes", function(check)
 		base .. "[pach]\nscript = 'x'\n", -- unknown section
 		base .. "[patch]\nscipt = 'x'\n", -- unknown key
 		base .. "[patch]\ninputs = {}\n", -- missing script
-		base .. "[publish]\nstrategy = 'reupload'\n", -- [publish] takes no keys
-		base .. "[patch]\nscript = 'x'\n[publish]\n", -- the patch's save publishes
+		base .. "[publish]\n", -- the old [publish] section is now [to] publish
+		base .. "publish = 'yes'\n", -- publish is a boolean
+		base .. "publish = true\n[patch]\nscript = 'x'\n", -- the patch's save publishes
+		base .. "publish = false\n[patch]\nscript = 'x'\n", -- and can't be turned off
 		base .. "[patch]\nscript = 'x'\ntimeout = 900\n",
 		'[from]\nplace = "1/2@5"\n[to]\nplace = "3/4"\n', -- version belongs in [from] version
 		'[from]\nplace = "1/2"\n[to]\nplace = "3/4@1"\n',

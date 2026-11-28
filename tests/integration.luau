@@ -148,7 +148,7 @@ local promotedDry = cli({ "exec", `{DST}@{promoted.report.to.version}`, "--scrip
 check("the promoted version has the fixture and the patch's part", promotedDry.code == 0, promotedDry.report)
 
 print("8. promote without a patch: one Published upload")
-local plainToml = write("plain.toml", string.format('[from]\nplace = "%s"\nversion = %d\n[to]\nplace = "%s"\n[publish]\n', SRC, srcVersion, DST))
+local plainToml = write("plain.toml", string.format('[from]\nplace = "%s"\nversion = %d\n[to]\nplace = "%s"\npublish = true\n', SRC, srcVersion, DST))
 local plain = cli({ "promote", plainToml })
 check("promote exits 0", plain.code == 0, { plain.report, plain.stderr })
 check("one step, a Published upload", plain.report.steps and #plain.report.steps == 1 and plain.report.steps[1].versionType == "Published", plain.report.steps)
