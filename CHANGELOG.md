@@ -18,7 +18,7 @@ All notable changes to this project are recorded here. The format follows
   `ok = true`, and only on the latest version; without it, a dry run.
 - `rollback`: re-publish an older version's content, byte for byte, with a required
   `--expect-latest`.
-- `promote`: copy a version to another place, then patch it or publish it, and optionally
+- `promote`: copy a version to another place, then patch it or publish it (`[to] publish = true`), and optionally
   download the result, from a TOML config.
 - A JSON report of every version read or created (`--format json`, `--report`), and exit
   codes 0, 1, 2, 124 and 125.

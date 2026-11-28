@@ -34,7 +34,7 @@ test.case("copy then patch: the patch's save publishes", function(check)
 end)
 
 test.case("copy and publish without a patch: one Published upload", function(check)
-	local server, ctx = run(BASE .. "[publish]\n")
+	local server, ctx = run(BASE .. "publish = true\n")
 	local result = promote(ctx, { configPath = "promote.toml" })
 	check.eq(#server.uploads, 1)
 	check.eq(server.uploads[1].versionType, "Published")

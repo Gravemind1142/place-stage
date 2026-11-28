@@ -216,14 +216,13 @@ version = "latest"        # or a number, e.g. one an earlier report recorded
 
 [to]
 place = "444/333"
+# publish = true          # or, instead of [patch]: copy and publish as is
 
 [patch]                   # copy, then patch: the patch's save publishes
 script = "build/patch.luau"
 inputs = { build = "build/managed.rbxm" }
 args = { mode = "strict" }
 timeout = 240
-
-# [publish]               # or, instead of [patch]: copy and publish as is
 
 [artifacts]
 snapshot-result = "build/result.rbxl"   # download the final version
@@ -232,12 +231,15 @@ snapshot-result = "build/result.rbxl"   # download the final version
 Steps:
 1. Download `from` (resolving `latest`) and record `to`'s latest version.
 2. Upload the copy, refusing if `to` moved since step 1: as **Saved** with `[patch]`, as
-   **Published** with `[publish]`, else Saved (a plain copy, left unpublished).
+   **Published** with `[to] publish = true`, else Saved (a plain copy, left unpublished).
 3. With `[patch]`: `exec --save` on the version step 2 created, which must still be the
    latest.
 4. With `artifacts.snapshot-result`: download the final version.
 
-`[patch]` and `[publish]` are exclusive; `[publish]` takes no keys. Unknown sections and
+Publishing is always opted into, never implied by a missing section: without `[patch]`, a
+config that doesn't say `publish = true` leaves the copy unpublished, so a deleted or
+forgotten `[patch]` can't publish an unpatched copy. With `[patch]`, `publish` is an
+error either way, since the patch's save always publishes. Unknown sections and
 keys are errors, so a typo can't silently skip a step. Paths are relative to the working
 directory. Any failed step stops the run, and the report keeps every step that ran. The
 Saved copy a failed patch leaves behind is harmless: unpublished, and the next run uploads

@@ -1,6 +1,6 @@
 --!strict
 -- `promote <config.toml>` (spec §4.5): copy a version to another place, then either patch it
--- (the patch's save publishes) or, with [publish], upload the copy as Published; optionally
+-- (the patch's save publishes) or, with [to] publish, upload the copy as Published; optionally
 -- download the result. Any failed step stops the run; the report keeps every step that ran.
 
 local config = require("../config")
@@ -60,7 +60,7 @@ return function(ctx: context.Context, options: Options): Result
 	end)
 	result.to.latestBefore = latestBefore
 
-	-- 2. Upload the copy, unless the target moved since step 1: as Published with [publish]
+	-- 2. Upload the copy, unless the target moved since step 1: as Published with [to] publish
 	-- (no patch), else Saved for the patch to work on.
 	local versionType: places.VersionType = if c.publish then "Published" else "Saved"
 	local copied = stage(function()

@@ -9,15 +9,14 @@ export type Config = {
 	from: { ref: place.Ref }, -- ref.version nil means latest
 	to: { ref: place.Ref },
 	patch: { script: string, inputs: { [string]: string }, args: { [string]: string }, timeoutSeconds: number }?,
-	publish: boolean, -- upload the copy as Published (only without [patch])
+	publish: boolean, -- [to] publish: upload the copy as Published (only without [patch])
 	artifacts: { snapshotResult: string? }?,
 }
 
 local SCHEMA: { [string]: { [string]: string } } = {
 	from = { place = "string", version = "version" },
-	to = { place = "string" },
+	to = { place = "string", publish = "boolean" },
 	patch = { script = "string", inputs = "map", args = "map", timeout = "integer" },
-	publish = {},
 	artifacts = { ["snapshot-result"] = "string" },
 }
 
@@ -30,7 +29,7 @@ local function check(raw: any): string?
 	for section, body in raw do
 		local schema = SCHEMA[section]
 		if schema == nil then
-			return `unknown section [{section}] (expected from, to, patch, publish, artifacts)`
+			return `unknown section [{section}] (expected from, to, patch, artifacts)`
 		end
 		if typeof(body) ~= "table" then
 			return `[{section}] must be a table`
@@ -40,7 +39,9 @@ local function check(raw: any): string?
 			if kind == nil then
 				return `unknown key '{key}' in [{section}]`
 			end
-			if kind == "string" and typeof(value) ~= "string" then
+			if kind == "boolean" and typeof(value) ~= "boolean" then
+				return `[{section}] {key} must be true or false`
+			elseif kind == "string" and typeof(value) ~= "string" then
 				return `[{section}] {key} must be a string`
 			elseif kind == "integer" and (typeof(value) ~= "number" or value ~= math.floor(value)) then
 				return `[{section}] {key} must be a whole number`
@@ -110,7 +111,7 @@ function config.parse(text: string): (Config?, string?)
 	end
 	from.version = if typeof(r.from.version) == "number" then r.from.version else nil
 
-	local out: Config = { from = { ref = from }, to = { ref = to }, publish = r.publish ~= nil }
+	local out: Config = { from = { ref = from }, to = { ref = to }, publish = r.to.publish == true }
 	if r.patch ~= nil then
 		if r.patch.script == nil then
 			return nil, "[patch] script is required"
@@ -121,8 +122,8 @@ function config.parse(text: string): (Config?, string?)
 		end
 		out.patch = { script = r.patch.script, inputs = r.patch.inputs or {}, args = r.patch.args or {}, timeoutSeconds = t }
 	end
-	if r.publish ~= nil and r.patch ~= nil then
-		return nil, "[publish] does nothing with [patch]: the patch's save publishes. Remove [publish]"
+	if r.to.publish ~= nil and r.patch ~= nil then
+		return nil, "[to] publish does nothing with [patch]: the patch's save always publishes. Remove it"
 	end
 	if r.artifacts ~= nil then
 		out.artifacts = { snapshotResult = r.artifacts["snapshot-result"] }
