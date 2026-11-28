@@ -13,7 +13,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install Lute
         env:
@@ -58,7 +58,7 @@ jobs:
           fi
 
       - if: steps.secrets.outputs.present
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - if: steps.secrets.outputs.present
         name: Install Lute and Rojo
