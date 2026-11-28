@@ -50,7 +50,9 @@ way. Change the fake only to match what [docs/open-cloud.md](docs/open-cloud.md)
 real API does.
 
 CI ([`ci.yml`](.github/workflows/ci.yml)) runs the type check and unit tests on every push
-and pull request, and the integration test when its secrets are available.
+and pull request, on each platform releases ship for (Linux x86_64 and aarch64, macOS
+aarch64, Windows x86_64). Once they pass, it runs the integration test on Linux only, when
+its secrets are available.
 
 ## Integration test
 
