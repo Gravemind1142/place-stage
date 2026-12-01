@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
 ### Added
 
 - `promote`: `${NAME}` in a config's string values is replaced with the environment
@@ -37,5 +39,6 @@ All notable changes to this project are recorded here. The format follows
   codes 0, 1, 2, 124 and 125.
 - Compiled executables for Linux, macOS and Windows on GitHub releases, for Foreman.
 
-[Unreleased]: https://github.com/Gravemind1142/place-stage/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Gravemind1142/place-stage/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Gravemind1142/place-stage/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Gravemind1142/place-stage/releases/tag/v0.1.0
