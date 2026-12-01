@@ -22,7 +22,7 @@ Usage:
                 [--input name=path]... [--arg name=value]... [--timeout <seconds>]
                 [--save]   (--save needs @<n>, and n must be the latest version)
   place-stage rollback <universe>/<place>@<older version> --expect-latest <latest>
-  place-stage promote <promote.toml>
+  place-stage promote <promote.toml> [--from-version <n>|latest]
   place-stage --version
 
 Every command also takes:
@@ -155,7 +155,16 @@ local ok, outcome = pcall(function(): { [string]: any }
 			expectLatest = number("expect-latest"),
 		})
 	elseif p.command == "promote" then
-		return require("./commands/promote")(ctx, { configPath = p.target, apiKeyEnv = keyEnv }) :: any
+		local fromVersion: (number | "latest")? = nil
+		local text = flag("from-version")
+		if text ~= nil then
+			local v, versionError = args.version(text, "from-version")
+			if v == nil then
+				usage(versionError :: string)
+			end
+			fromVersion = v
+		end
+		return require("./commands/promote")(ctx, { configPath = p.target, fromVersion = fromVersion, apiKeyEnv = keyEnv }) :: any
 	else
 		local script = flag("script") or usage("exec needs --script <file>")
 		local inputs, inputError = args.pairs(p.flags.input, "input")

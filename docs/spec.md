@@ -236,6 +236,30 @@ Steps:
    latest.
 4. With `artifacts.snapshot-result`: download the final version.
 
+**`--from-version <n>|latest`** (optional) replaces `[from] version` for this run. It's
+for promoting a version that differs every run, like Stable → Prod, where the Stable
+version to copy comes from the Stable deploy's report (`to.version`). The config (places,
+`publish`, `[patch]`) stays committed and reviewed, so the file that was approved is the
+file that runs, and only the version is passed:
+
+```toml
+# deploy/prod.toml: no [from] version, it's passed per run
+[from]
+place = "444/333"         # Stable
+
+[to]
+place = "555/666"         # Prod
+publish = true
+```
+
+```sh
+place-stage promote deploy/prod.toml --from-version 4120 --report build/prod-report.json
+```
+
+Nothing else in the config can be overridden on the command line. The report records the
+version used (`from.version`) and where it came from (`from.versionSource`: `config` or
+`command-line`), so the report alone says what ran.
+
 Publishing is always opted into, never implied by a missing section: without `[patch]`, a
 config that doesn't say `publish = true` leaves the copy unpublished, so a deleted or
 forgotten `[patch]` can't publish an unpatched copy. With `[patch]`, `publish` is an
@@ -286,7 +310,8 @@ place = "${STABLE_PLACE}"
   "tool": "place-stage 0.1.0",
   "command": "promote",
   "startedAt": "2026-11-28T10:00:00Z", "finishedAt": "2026-11-28T10:00:09Z",
-  "from": { "place": "111/222@4120", "version": 4120, "sha256": "…", "size": 404042 },
+  "from": { "place": "111/222@4120", "version": 4120, "versionSource": "config",
+            "sha256": "…", "size": 404042 },
   "to":   { "place": "444/333", "latestBefore": 56, "version": 58, "published": true },
   "steps": [
     { "name": "upload", "ok": true, "version": 57, "versionType": "Saved", "sha256": "…" },
