@@ -12,7 +12,12 @@ local place = require("../place")
 local places = require("../places")
 local sha256 = require("../sha256")
 
-export type Options = { configPath: string }
+export type Options = {
+	configPath: string,
+	-- --from-version: replaces [from] version for this run ("latest" or a number). Nothing
+	-- else in the config can be overridden.
+	fromVersion: (number | "latest")?,
+}
 
 export type Result = {
 	steps: { { [string]: any } },
@@ -31,8 +36,18 @@ return function(ctx: context.Context, options: Options): Result
 	end
 	local c = cfg :: config.Config
 	local fromRef, toRef = c.from.ref, c.to.ref
+	-- Where the source version came from, so the report alone says what ran.
+	local versionSource = "config"
+	if options.fromVersion ~= nil then
+		fromRef.version = if options.fromVersion == "latest" then nil else options.fromVersion :: number
+		versionSource = "command-line"
+	end
 
-	local result: Result = { steps = {} :: { { [string]: any } }, from = { place = place.format(fromRef) }, to = { place = place.format(toRef) } }
+	local result: Result = {
+		steps = {} :: { { [string]: any } },
+		from = { place = place.format(fromRef), versionSource = versionSource },
+		to = { place = place.format(toRef) },
+	}
 
 	-- Runs a step; on failure, re-raises with every step so far, so the report keeps them.
 	local function stage<T>(f: () -> T): T
@@ -54,7 +69,7 @@ return function(ctx: context.Context, options: Options): Result
 		return { bytes = b, version = v }
 	end)
 	local bytes, fromVersion = source.bytes, source.version
-	result.from = { place = place.format(fromRef, fromVersion), version = fromVersion, sha256 = sha256(bytes), size = #bytes }
+	result.from = { place = place.format(fromRef, fromVersion), version = fromVersion, versionSource = versionSource, sha256 = sha256(bytes), size = #bytes }
 	local latestBefore = stage(function()
 		return delivery.latest(ctx.client, toRef.place)
 	end)

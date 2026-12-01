@@ -42,3 +42,23 @@ test.case("pairs splits name=value and keeps '=' in values", function(check)
 	check.eq((args.pairs({ "noequals" }, "arg")), nil)
 	check.eq((args.pairs({ "a=1", "a=2" }, "arg")), nil)
 end)
+
+test.case("--from-version is a promote flag only", function(check)
+	local p = args.parse({ "promote", "prod.toml", "--from-version", "4120" })
+	assert(p)
+	check.eq(p.flags["from-version"][1], "4120")
+	check.eq((args.parse({ "exec", "1/2@3", "--script", "p", "--from-version", "3" })), nil)
+	check.eq((args.parse({ "snapshot", "1/2", "--out", "o", "--from-version", "3" })), nil)
+	check.eq((args.parse({ "promote", "prod.toml", "--from-version" })), nil)
+	check.eq((args.parse({ "promote", "prod.toml", "--from-version", "1", "--from-version", "2" })), nil)
+end)
+
+test.case("version accepts a version number or 'latest'", function(check)
+	check.eq((args.version("4120", "from-version")), 4120)
+	check.eq((args.version("latest", "from-version")), "latest")
+	for _, bad in { "0", "-1", "1.5", "abc", "", "Latest", "12x", "0x10", "1e3" } do
+		local v, err = args.version(bad, "from-version")
+		check.eq(v, nil)
+		check.neq(err, nil)
+	end
+end)

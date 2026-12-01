@@ -29,7 +29,7 @@ local COMMANDS: { [string]: { [string]: Arity } } = {
 		timeout = "one",
 	},
 	rollback = { ["expect-latest"] = "one" },
-	promote = {},
+	promote = { ["from-version"] = "one" },
 }
 
 local NAMES = "snapshot, upload, exec, rollback, promote"
@@ -111,6 +111,18 @@ function args.pairs(values: { string }?, flag: string): ({ [string]: string }?, 
 		out[name] = value
 	end
 	return out, nil
+end
+
+-- Parses a version flag's value: "latest" or a version number (1 or more).
+function args.version(text: string, flag: string): ((number | "latest")?, string?)
+	if text == "latest" then
+		return "latest", nil
+	end
+	local n = if string.match(text, "^%d+$") then tonumber(text) else nil
+	if n == nil or n < 1 then
+		return nil, `--{flag} must be a version number or 'latest', not '{text}'`
+	end
+	return n, nil
 end
 
 return args
