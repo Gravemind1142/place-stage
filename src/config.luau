@@ -1,6 +1,7 @@
 --!strict
 -- `promote` config files (spec §4.5). Unknown sections and keys are errors, so a typo like
 -- `[pach]` can't silently skip a step. Paths are relative to the working directory.
+-- `${NAME}` in a string value is replaced with that environment variable, before validation.
 
 local toml = require("@batteries/toml")
 local place = require("./place")
@@ -20,7 +21,101 @@ local SCHEMA: { [string]: { [string]: string } } = {
 	artifacts = { ["snapshot-result"] = "string" },
 }
 
+-- Where `${NAME}` substitution reads from. `forbidden` names variables that must never be
+-- substituted (the API key's), compared ignoring case since Windows does.
+export type Env = {
+	lookup: (name: string) -> string?,
+	forbidden: { string },
+}
+
+local NO_ENV: Env = {
+	lookup = function(_: string): string?
+		return nil
+	end,
+	forbidden = {},
+}
+
 local config = {}
+
+-- Replaces each `${NAME}` in `text` with NAME's value; `$${` is a literal `${`. Values aren't
+-- scanned again. Returns the new text, or an error naming the variable.
+function config.substitute(text: string, env: Env): (string?, string?)
+	local out = {}
+	local i = 1
+	while true do
+		local dollar = string.find(text, "$", i, true)
+		if dollar == nil then
+			table.insert(out, string.sub(text, i))
+			break
+		end
+		table.insert(out, string.sub(text, i, dollar - 1))
+		if string.sub(text, dollar, dollar + 2) == "$${" then
+			table.insert(out, "${")
+			i = dollar + 3
+		elseif string.sub(text, dollar, dollar + 1) == "${" then
+			local close = string.find(text, "}", dollar + 2, true)
+			if close == nil then
+				return nil, "unclosed '${' (write '$${' for a literal '${')"
+			end
+			local name = string.sub(text, dollar + 2, close - 1)
+			local ref = "${" .. name .. "}"
+			if string.match(name, "^[%a_][%w_]*$") == nil then
+				return nil, "'" .. ref .. "' isn't a valid variable name (write '$${' for a literal '${')"
+			end
+			for _, secret in env.forbidden do
+				if string.upper(name) == string.upper(secret) then
+					return nil, ref .. " is the API key's variable, which can't be substituted"
+				end
+			end
+			local value = env.lookup(name)
+			if value == nil then
+				return nil, ref .. " is not set"
+			elseif value == "" then
+				return nil, ref .. " is empty"
+			end
+			table.insert(out, value)
+			i = close + 1
+		else
+			table.insert(out, "$")
+			i = dollar + 1
+		end
+	end
+	return table.concat(out), nil
+end
+
+-- Substitutes every string value in the parsed TOML, in place: `[section] key` values and the
+-- values in maps like `[patch] args`. Keys and section names are left alone, and any other
+-- shape is left for `check` to reject.
+local function substituteAll(raw: any, env: Env): string?
+	if typeof(raw) ~= "table" then
+		return nil
+	end
+	for section, body in raw do
+		if typeof(body) == "table" then
+			for key, value in body do
+				local where = `[{section}] {key}`
+				if typeof(value) == "string" then
+					local new, err = config.substitute(value, env)
+					if new == nil then
+						return `{where}: {err}`
+					end
+					body[key] = new
+				elseif typeof(value) == "table" then
+					for k, v in value do
+						if typeof(v) == "string" then
+							local new, err = config.substitute(v, env)
+							if new == nil then
+								return `{where}.{k}: {err}`
+							end
+							value[k] = new
+						end
+					end
+				end
+			end
+		end
+	end
+	return nil
+end
 
 local function check(raw: any): string?
 	if typeof(raw) ~= "table" then
@@ -81,11 +176,16 @@ local function timeout(value: number?): (number?, string?)
 	return t, nil
 end
 
--- Parses and validates a config file's text. Returns the config or an error message.
-function config.parse(text: string): (Config?, string?)
+-- Parses a config file's text, substitutes `${NAME}` from `env` (nothing is set if nil), and
+-- validates the result. Returns the config or an error message.
+function config.parse(text: string, env: Env?): (Config?, string?)
 	local okParse, raw = pcall(toml.deserialize, text)
 	if not okParse then
 		return nil, `invalid TOML: {raw}`
+	end
+	local subErr = substituteAll(raw, env or NO_ENV)
+	if subErr then
+		return nil, subErr
 	end
 	local err = check(raw)
 	if err then

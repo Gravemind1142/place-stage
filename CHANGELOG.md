@@ -8,6 +8,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- `promote`: `${NAME}` in a config's string values is replaced with the environment
+  variable `NAME`, so places can come from CI variables or secrets while the config stays
+  committed. An unset or empty variable is a usage error; `$${` writes a literal `${`; the
+  API key's variable can't be substituted. The report records the substituted values.
 - `promote --from-version <n>|latest`: replace `[from] version` for one run, so a Stable →
   Prod config can stay committed while the Stable version changes per release. The report
   records where the version came from in `from.versionSource` (`config` or

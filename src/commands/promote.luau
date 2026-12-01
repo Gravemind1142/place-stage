@@ -17,6 +17,7 @@ export type Options = {
 	-- --from-version: replaces [from] version for this run ("latest" or a number). Nothing
 	-- else in the config can be overridden.
 	fromVersion: (number | "latest")?,
+	apiKeyEnv: string?, -- --api-key-env, which `${NAME}` can't substitute (nor ROBLOX_API_KEY)
 }
 
 export type Result = {
@@ -30,7 +31,10 @@ return function(ctx: context.Context, options: Options): Result
 	if text == nil then
 		failure.raise("usage", `can't read the config '{options.configPath}'`)
 	end
-	local cfg, err = config.parse(text :: string)
+	local cfg, err = config.parse(text :: string, {
+		lookup = ctx.getEnv,
+		forbidden = { "ROBLOX_API_KEY", options.apiKeyEnv or "ROBLOX_API_KEY" },
+	})
 	if cfg == nil then
 		failure.raise("usage", `{options.configPath}: {err}`)
 	end

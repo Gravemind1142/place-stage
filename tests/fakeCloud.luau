@@ -45,7 +45,7 @@ local function respond(status: number, body: any, headers: { [string]: string }?
 	return { status = status, headers = headers or {}, body = if typeof(body) == "string" then body else json.serialize(body) }
 end
 
-function fakeCloud.context(server: Server, files: { [string]: string })
+function fakeCloud.context(server: Server, files: { [string]: string }, env: { [string]: string }?)
 	local now = 0
 	local task: any = nil
 	local transport: openCloud.Transport = function(url, options)
@@ -159,6 +159,9 @@ function fakeCloud.context(server: Server, files: { [string]: string })
 		end,
 		writeFile = function(path, contents)
 			server.writes[path] = contents
+		end,
+		getEnv = function(name)
+			return if env then env[name] else nil
 		end,
 	}
 end
