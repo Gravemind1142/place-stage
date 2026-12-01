@@ -245,6 +245,40 @@ directory. Any failed step stops the run, and the report keeps every step that r
 Saved copy a failed patch leaves behind is harmless: unpublished, and the next run uploads
 on top of it. A patch can't be staged unpublished, so its checks belong in the script.
 
+**Environment variables.** `${NAME}` inside a string value is replaced with the
+environment variable `NAME`, so a committed config can take its places (or any other
+string) from CI variables or secrets:
+
+```toml
+[from]
+place = "${DEV_PLACE}"        # e.g. "111/222"
+version = "latest"
+
+[to]
+place = "${STABLE_PLACE}"
+```
+
+```yaml
+- run: place-stage promote deploy/stable.toml
+  env:
+    DEV_PLACE: ${{ vars.DEV_PLACE }}
+    STABLE_PLACE: ${{ secrets.STABLE_PLACE }}
+```
+
+- Substitution happens after the TOML is parsed and before it's validated, so substituted
+  values are checked like any other. Every string value is substituted, including those in
+  `inputs` and `args`; keys, section names and non-string values (`version = 4120`,
+  `publish`, `timeout`) aren't.
+- A variable that isn't set, or is empty, is a usage error (exit 2) naming it. There are
+  no defaults, so a missing secret can't fall back to another place.
+- `NAME` is letters, digits and `_`, not starting with a digit. `$${` writes a literal
+  `${`; any other `$` is literal. Substituted values aren't scanned again.
+- `ROBLOX_API_KEY` and the `--api-key-env` variable can't be substituted (a usage error),
+  so the key can't end up in the config or the report.
+- **The report records the substituted values**, as it records the config: it names the
+  places even when they came from secrets. GitHub masks secrets in logs, not in uploaded
+  files, so treat a report as revealing them.
+
 ## 5. Report
 
 ```json
@@ -312,6 +346,7 @@ Two of these are sharper than they look ([keys](open-cloud.md#keys-and-scopes)):
   result decides whether a save publishes. Only run scripts built by your own CI from
   reviewed code.
 - **Reports contain no secrets:** never the key, only versions, hashes, the script's
-  `record` and the task's logs. A script that logs secrets puts them in the report.
+  `record` and the task's logs. A script that logs secrets puts them in the report, and
+  places a `promote` config took from secrets (§4.5) are in it too.
 - place-stage sends the key only to `apis.roblox.com`, never to the CDN or storage URLs
   it downloads from and uploads to.

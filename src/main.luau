@@ -129,6 +129,9 @@ local ok, outcome = pcall(function(): { [string]: any }
 		writeFile = function(path, contents)
 			fs.writeStringToFile(path, contents)
 		end,
+		getEnv = function(name)
+			return process.env[name]
+		end,
 	}
 
 	if p.command == "snapshot" then
@@ -152,7 +155,7 @@ local ok, outcome = pcall(function(): { [string]: any }
 			expectLatest = number("expect-latest"),
 		})
 	elseif p.command == "promote" then
-		return require("./commands/promote")(ctx, { configPath = p.target }) :: any
+		return require("./commands/promote")(ctx, { configPath = p.target, apiKeyEnv = keyEnv }) :: any
 	else
 		local script = flag("script") or usage("exec needs --script <file>")
 		local inputs, inputError = args.pairs(p.flags.input, "input")

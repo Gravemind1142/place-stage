@@ -6,6 +6,13 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `promote`: `${NAME}` in a config's string values is replaced with the environment
+  variable `NAME`, so places can come from CI variables or secrets while the config stays
+  committed. An unset or empty variable is a usage error; `$${` writes a literal `${`; the
+  API key's variable can't be substituted. The report records the substituted values.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added

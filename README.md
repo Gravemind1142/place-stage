@@ -77,6 +77,32 @@ copy and publish as is.
 publishing it, so put a patch's checks inside the script, and test a changed patch with a
 dry run first (`exec` without `--save`).
 
+### Places from CI variables
+
+To keep place IDs out of the repo but the config in it, write `${NAME}` in any string
+value and set `NAME` in the job:
+
+```toml
+[from]
+place = "${DEV_PLACE}"
+version = "latest"
+
+[to]
+place = "${STABLE_PLACE}"
+```
+
+```yaml
+- run: place-stage promote deploy/stable.toml --report build/promote.json
+  env:
+    DEV_PLACE: ${{ vars.DEV_PLACE }}
+    STABLE_PLACE: ${{ secrets.STABLE_PLACE }}
+```
+
+An unset or empty variable is an error (exit 2), never a fallback. `$${` writes a literal
+`${`. The API key's variable can't be substituted. **The report records the substituted
+places**: GitHub masks secrets in logs, not in uploaded files, so a report you upload as an
+artifact reveals them. See the [spec](docs/spec.md#45-promote) for the details.
+
 ## Commands
 
 | Command | What it does |

@@ -12,7 +12,10 @@ local place = require("../place")
 local places = require("../places")
 local sha256 = require("../sha256")
 
-export type Options = { configPath: string }
+export type Options = {
+	configPath: string,
+	apiKeyEnv: string?, -- --api-key-env, which `${NAME}` can't substitute (nor ROBLOX_API_KEY)
+}
 
 export type Result = {
 	steps: { { [string]: any } },
@@ -25,7 +28,10 @@ return function(ctx: context.Context, options: Options): Result
 	if text == nil then
 		failure.raise("usage", `can't read the config '{options.configPath}'`)
 	end
-	local cfg, err = config.parse(text :: string)
+	local cfg, err = config.parse(text :: string, {
+		lookup = ctx.getEnv,
+		forbidden = { "ROBLOX_API_KEY", options.apiKeyEnv or "ROBLOX_API_KEY" },
+	})
 	if cfg == nil then
 		failure.raise("usage", `{options.configPath}: {err}`)
 	end

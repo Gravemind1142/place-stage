@@ -10,6 +10,7 @@ export type Context = {
 	log: (message: string) -> (), -- progress, to stderr
 	readFile: (path: string) -> string?, -- nil if missing
 	writeFile: (path: string, contents: string) -> (),
+	getEnv: (name: string) -> string?, -- an environment variable, nil if unset
 }
 
 return nil
