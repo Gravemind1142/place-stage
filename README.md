@@ -73,6 +73,18 @@ saves the result, which publishes it, only if the script returned `ok = true`. I
 patch fails, nothing is published. Without `[patch]`, set `publish = true` under `[to]` to
 copy and publish as is.
 
+To promote a version that changes every run, like Stable → Prod, keep the config
+committed without `[from] version` and pass the version on the command line, for example
+the `to.version` from the Stable deploy's report:
+
+```sh
+place-stage promote deploy/prod.toml --from-version 4120 --report build/prod-report.json
+```
+
+Only the version can be overridden; the places, `publish` and `[patch]` stay in the
+reviewed file. The report's `from.versionSource` says whether the version came from the
+config or the command line.
+
 **A task's save always publishes.** There's no way to save a patched version without
 publishing it, so put a patch's checks inside the script, and test a changed patch with a
 dry run first (`exec` without `--save`).
@@ -85,7 +97,7 @@ dry run first (`exec` without `--save`).
 | `upload f.rbxl --to <u>/<p> --type saved\|published [--expect-latest n]` | Upload a file as a new version |
 | `exec <u>/<p>[@v] --script f.luau [--input n=path]… [--arg n=v]… [--save]` | Run a patch script in a task; with `--save` on the latest version, publish the result |
 | `rollback <u>/<p>@<older> --expect-latest <latest>` | Re-publish an older version's content |
-| `promote promote.toml` | Copy, then patch or publish, from a config file |
+| `promote promote.toml [--from-version n\|latest]` | Copy, then patch or publish, from a config file |
 
 Every command takes `--format json` (the report on stdout), `--report <file>` and
 `--api-key-env <NAME>`. Exit codes: 0 ok, 1 the patch failed or a guard refused, 2 bad
