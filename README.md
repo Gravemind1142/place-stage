@@ -19,7 +19,7 @@ and run `foreman install`:
 
 ```toml
 [tools]
-place-stage = { github = "Gravemind1142/place-stage", version = "=0.1.0" }
+place-stage = { github = "Gravemind1142/place-stage", version = "=0.2.0" }
 ```
 
 Each [GitHub release](https://github.com/Gravemind1142/place-stage/releases) also has a

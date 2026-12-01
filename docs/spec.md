@@ -307,7 +307,7 @@ place = "${STABLE_PLACE}"
 
 ```json
 {
-  "tool": "place-stage 0.1.0",
+  "tool": "place-stage 0.2.0",
   "command": "promote",
   "startedAt": "2026-11-28T10:00:00Z", "finishedAt": "2026-11-28T10:00:09Z",
   "from": { "place": "111/222@4120", "version": 4120, "versionSource": "config",
